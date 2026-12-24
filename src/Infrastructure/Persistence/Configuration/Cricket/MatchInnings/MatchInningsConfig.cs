@@ -41,5 +41,6 @@ public class MatchInningsConfig : IEntityTypeConfiguration<MatchInningsEntity>
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasIndex(x => new { x.MatchId, x.InningsNumber });
+        builder.HasIndex(x => new { x.MatchId, x.InningsNumber, x.Deleted });
     }
 }

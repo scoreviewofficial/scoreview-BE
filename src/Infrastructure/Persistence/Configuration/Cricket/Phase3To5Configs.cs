@@ -86,6 +86,7 @@ public class PlayerMatchStatisticsConfig : IEntityTypeConfiguration<PlayerMatchS
         builder.HasOne<Match>().WithMany().HasForeignKey(x => x.MatchId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Player>().WithMany().HasForeignKey(x => x.PlayerId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(x => new { x.MatchId, x.PlayerId });
+        builder.HasIndex(x => new { x.MatchId, x.PlayerId, x.Deleted });
         builder.HasIndex(x => new { x.TournamentId, x.PlayerId });
     }
 }

@@ -19,6 +19,8 @@ public class Team : AuditableEntity, IAggregateRoot
 
     public string? ContactEmail { get; private set; }
 
+    public string? TeamColor { get; private set; }
+
     public bool IsActive { get; private set; } = true;
 
     public bool Deleted { get; set; }
@@ -35,7 +37,8 @@ public class Team : AuditableEntity, IAggregateRoot
         string city,
         string contactPerson,
         string contactMobile,
-        string? contactEmail)
+        string? contactEmail,
+        string? teamColor = null)
     {
         Name = name;
         ShortName = shortName;
@@ -45,6 +48,7 @@ public class Team : AuditableEntity, IAggregateRoot
         ContactPerson = contactPerson;
         ContactMobile = contactMobile;
         ContactEmail = contactEmail;
+        TeamColor = teamColor;
         IsActive = true;
     }
 
@@ -56,7 +60,8 @@ public class Team : AuditableEntity, IAggregateRoot
         string city,
         string contactPerson,
         string contactMobile,
-        string? contactEmail)
+        string? contactEmail,
+        string? teamColor = null)
     {
         Name = name;
         ShortName = shortName;
@@ -66,6 +71,7 @@ public class Team : AuditableEntity, IAggregateRoot
         ContactPerson = contactPerson;
         ContactMobile = contactMobile;
         ContactEmail = contactEmail;
+        TeamColor = teamColor;
 
         return this;
     }

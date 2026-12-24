@@ -242,13 +242,9 @@ public class CricketRankingService : ICricketRankingService
         string format = await ResolveTournamentFormatAsync(tournament, cancellationToken);
         var config = await ResolveConfigAsync(match.TournamentId, format, cancellationToken);
 
-        var stats = (await _playerStatsRepo.ListAsync(cancellationToken))
-            .Where(s => !s.Deleted && s.MatchId == matchId)
-            .ToList();
+        var stats = await _playerStatsRepo.ListAsync(new FSH.WebApi.Application.Cricket.LiveScoring.PlayerStatsByMatchSpec(matchId), cancellationToken);
 
-        var existingPoints = (await _rankingPointRepo.ListAsync(cancellationToken))
-            .Where(p => !p.Deleted && p.MatchId == matchId)
-            .ToList();
+        var existingPoints = await _rankingPointRepo.ListAsync(new FSH.WebApi.Application.Cricket.LiveScoring.RankingPointsByMatchSpec(matchId), cancellationToken);
 
         var calculated = new List<(PlayerMatchStatsEntity Stat, decimal Bat, decimal Bowl, decimal Field, decimal Bonus, decimal Total)>();
         foreach (var s in stats)
@@ -262,6 +258,9 @@ public class CricketRankingService : ICricketRankingService
             .ThenByDescending(x => x.Stat.RunsScored)
             .ThenByDescending(x => x.Stat.WicketsTaken)
             .ToList();
+
+        var toAdd = new List<PlayerMatchRankingPoint>();
+        var toUpdate = new List<PlayerMatchRankingPoint>();
 
         for (int i = 0; i < ordered.Count; i++)
         {
@@ -280,7 +279,7 @@ public class CricketRankingService : ICricketRankingService
                     item.Stat.OversBowled, item.Stat.MaidenOvers, item.Stat.RunsConceded, item.Stat.WicketsTaken,
                     item.Stat.Catches, item.Stat.RunOuts, item.Stat.Stumpings,
                     rank, isPotm);
-                await _rankingPointRepo.AddAsync(row, cancellationToken);
+                toAdd.Add(row);
                 existingPoints.Add(row);
             }
             else
@@ -292,8 +291,18 @@ public class CricketRankingService : ICricketRankingService
                     item.Stat.OversBowled, item.Stat.MaidenOvers, item.Stat.RunsConceded, item.Stat.WicketsTaken,
                     item.Stat.Catches, item.Stat.RunOuts, item.Stat.Stumpings,
                     rank, isPotm);
-                await _rankingPointRepo.UpdateAsync(row, cancellationToken);
+                toUpdate.Add(row);
             }
+        }
+
+        if (toAdd.Count > 0)
+        {
+            await _rankingPointRepo.AddRangeAsync(toAdd, cancellationToken);
+        }
+
+        if (toUpdate.Count > 0)
+        {
+            await _rankingPointRepo.UpdateRangeAsync(toUpdate, cancellationToken);
         }
 
         return await GetMatchRankingsAsync(matchId, cancellationToken);

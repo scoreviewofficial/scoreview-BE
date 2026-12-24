@@ -44,6 +44,9 @@ public class TeamConfig : IEntityTypeConfiguration<Team>
         builder.Property(t => t.ContactEmail)
             .HasMaxLength(256);
 
+        builder.Property(t => t.TeamColor)
+            .HasMaxLength(20);
+
         builder.Property(t => t.IsActive)
             .HasDefaultValue(true);
 

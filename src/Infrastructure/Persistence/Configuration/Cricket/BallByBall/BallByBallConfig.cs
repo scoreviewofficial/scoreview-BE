@@ -57,5 +57,7 @@ public class BallByBallConfig : IEntityTypeConfiguration<BallByBallEntity>
             x.OverNumber,
             x.BallNumber
         });
+
+        builder.HasIndex(x => new { x.MatchId, x.InningsNumber, x.Deleted });
     }
 }

@@ -73,9 +73,16 @@ public class RecordBallRequestHandler : IRequestHandler<RecordBallRequest, Match
             throw new CustomException("Match is already completed/abandoned.", statusCode: HttpStatusCode.BadRequest);
         }
 
-        var players = (await _playerRepository.ListAsync(cancellationToken))
-            .Where(p => !p.Deleted)
-            .ToDictionary(p => p.Id, p => p.PlayerName);
+        var requestedPlayerIds = new[] { request.BatsmanId, request.NonStrikerId, request.BowlerId, request.DismissedPlayerId }
+            .Where(id => id.HasValue)
+            .Select(id => id!.Value)
+            .Distinct()
+            .ToList();
+
+        var players = requestedPlayerIds.Count > 0
+            ? (await _playerRepository.ListAsync(new PlayersByIdsSpec(requestedPlayerIds), cancellationToken))
+                .ToDictionary(p => p.Id, p => p.PlayerName)
+            : new Dictionary<Guid, string>();
 
         ValidatePlayerExists(request.BatsmanId, "BatsmanId", players);
         ValidatePlayerExists(request.NonStrikerId, "NonStrikerId", players);
