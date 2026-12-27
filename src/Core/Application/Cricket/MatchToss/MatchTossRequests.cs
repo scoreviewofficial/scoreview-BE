@@ -1,4 +1,6 @@
+using FSH.WebApi.Application.Common.Notifications;
 using FSH.WebApi.Domain.Cricket.Matches;
+using FSH.WebApi.Domain.Cricket.Teams;
 using MatchTossEntity = FSH.WebApi.Domain.Cricket.MatchToss.MatchToss;
 
 namespace FSH.WebApi.Application.Cricket.MatchToss;
@@ -45,13 +47,19 @@ public class CreateMatchTossRequestHandler : IRequestHandler<CreateMatchTossRequ
 {
     private readonly IRepositoryWithEvents<MatchTossEntity> _repository;
     private readonly IReadRepository<Match> _matchRepository;
+    private readonly IReadRepository<Team> _teamRepository;
+    private readonly IWhatsAppNotificationService _whatsAppService;
 
     public CreateMatchTossRequestHandler(
         IRepositoryWithEvents<MatchTossEntity> repository,
-        IReadRepository<Match> matchRepository)
+        IReadRepository<Match> matchRepository,
+        IReadRepository<Team> teamRepository,
+        IWhatsAppNotificationService whatsAppService)
     {
         _repository = repository;
         _matchRepository = matchRepository;
+        _teamRepository = teamRepository;
+        _whatsAppService = whatsAppService;
     }
 
     public async Task<Guid> Handle(CreateMatchTossRequest request, CancellationToken cancellationToken)
@@ -76,6 +84,14 @@ public class CreateMatchTossRequestHandler : IRequestHandler<CreateMatchTossRequ
             request.TossNotes);
 
         await _repository.AddAsync(entity, cancellationToken);
+
+        var tossWinner = await _teamRepository.GetByIdAsync(request.TossWinnerTeamId, cancellationToken);
+        string winnerName = tossWinner?.Name ?? "Toss Winner";
+        await _whatsAppService.SendMatchEventToOptInUsersAsync(
+            "Toss Result",
+            $"{winnerName} won the toss and elected to {request.TossDecision}.",
+            cancellationToken);
+
         return entity.Id;
     }
 

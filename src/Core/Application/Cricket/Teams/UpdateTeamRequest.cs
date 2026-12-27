@@ -22,6 +22,8 @@ public class UpdateTeamRequest : IRequest<Guid>
     public string ContactMobile { get; set; } = default!;
 
     public string? ContactEmail { get; set; }
+
+    public string? TeamColor { get; set; }
 }
 
 public class UpdateTeamRequestValidator : CustomValidator<UpdateTeamRequest>
@@ -55,6 +57,9 @@ public class UpdateTeamRequestValidator : CustomValidator<UpdateTeamRequest>
         RuleFor(p => p.ContactEmail)
             .EmailAddress()
             .When(p => !string.IsNullOrWhiteSpace(p.ContactEmail));
+
+        RuleFor(p => p.TeamColor)
+            .MaximumLength(20);
     }
 }
 
@@ -98,7 +103,8 @@ public class UpdateTeamRequestHandler
             request.City,
             request.ContactPerson,
             request.ContactMobile,
-            request.ContactEmail);
+            request.ContactEmail,
+            request.TeamColor);
 
         await _repository.UpdateAsync(team, cancellationToken);
 

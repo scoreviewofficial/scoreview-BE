@@ -21,5 +21,7 @@ public class TeamDto : IDto
 
     public string? ContactEmail { get; set; }
 
+    public string? TeamColor { get; set; }
+
     public bool IsActive { get; set; }
 }

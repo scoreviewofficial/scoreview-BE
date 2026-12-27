@@ -27,6 +27,24 @@ public sealed class TokensController : VersionNeutralApiController
         return _tokenService.RefreshTokenAsync(request, GetIpAddress()!);
     }
 
+    [HttpPost("send-otp")]
+    [AllowAnonymous]
+    [TenantIdHeader]
+    [OpenApiOperation("Send a 6-digit OTP to a mobile number via WhatsApp (or return devOtp in Dev/Test mode).", "")]
+    public Task<SendOtpResponse> SendOtpAsync(SendOtpRequest request, CancellationToken cancellationToken)
+    {
+        return _tokenService.SendOtpAsync(request, cancellationToken);
+    }
+
+    [HttpPost("verify-otp")]
+    [AllowAnonymous]
+    [TenantIdHeader]
+    [OpenApiOperation("Verify a mobile OTP and return a JWT token (auto-creates Basic viewer account if new).", "")]
+    public Task<TokenResponse> VerifyOtpAsync(VerifyOtpRequest request, CancellationToken cancellationToken)
+    {
+        return _tokenService.VerifyOtpAsync(request, GetIpAddress()!, cancellationToken);
+    }
+
     private string? GetIpAddress() =>
         Request.Headers.ContainsKey("X-Forwarded-For")
             ? Request.Headers["X-Forwarded-For"]

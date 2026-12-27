@@ -39,6 +39,9 @@ internal static class Startup
             logger.Information($"SignalR Backplane Current Provider: {backplaneSettings.Provider}.");
         }
 
+        services.Configure<WhatsAppSettings>(config.GetSection(nameof(WhatsAppSettings)));
+        services.AddHttpClient();
+
         return services;
     }
 

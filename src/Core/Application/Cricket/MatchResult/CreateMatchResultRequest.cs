@@ -1,3 +1,4 @@
+using FSH.WebApi.Application.Common.Notifications;
 using FSH.WebApi.Application.Cricket.TournamentPointsTable;
 using FSH.WebApi.Domain.Cricket.Matches;
 using MatchResultEntity = FSH.WebApi.Domain.Cricket.MatchResult.MatchResult;
@@ -28,15 +29,18 @@ public class CreateMatchResultRequestHandler : IRequestHandler<CreateMatchResult
     private readonly IRepositoryWithEvents<MatchResultEntity> _repository;
     private readonly IRepositoryWithEvents<Match> _matchRepository;
     private readonly IPointsTableService _pointsTableService;
+    private readonly IWhatsAppNotificationService _whatsAppService;
 
     public CreateMatchResultRequestHandler(
         IRepositoryWithEvents<MatchResultEntity> repository,
         IRepositoryWithEvents<Match> matchRepository,
-        IPointsTableService pointsTableService)
+        IPointsTableService pointsTableService,
+        IWhatsAppNotificationService whatsAppService)
     {
         _repository = repository;
         _matchRepository = matchRepository;
         _pointsTableService = pointsTableService;
+        _whatsAppService = whatsAppService;
     }
 
     public async Task<Guid> Handle(CreateMatchResultRequest request, CancellationToken cancellationToken)
@@ -57,6 +61,10 @@ public class CreateMatchResultRequestHandler : IRequestHandler<CreateMatchResult
             match.UpdateStatus("Completed");
             await _matchRepository.UpdateAsync(match, cancellationToken);
             await _pointsTableService.RecalculateAsync(match.TournamentId, cancellationToken);
+            await _whatsAppService.SendMatchEventToOptInUsersAsync(
+                "Match Completed",
+                request.ResultDescription ?? $"Final result: {request.ResultType}",
+                cancellationToken);
         }
 
         return entity.Id;

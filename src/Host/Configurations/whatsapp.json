@@ -1,0 +1,10 @@
+{
+  "WhatsAppSettings": {
+    "Enabled": false,
+    "Provider": "Meta",
+    "ApiUrl": "https://graph.facebook.com/v19.0",
+    "AccessToken": "",
+    "PhoneNumberId": "",
+    "DefaultCountryCode": "91"
+  }
+}

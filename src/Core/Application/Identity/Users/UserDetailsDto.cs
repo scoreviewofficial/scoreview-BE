@@ -14,6 +14,8 @@ public class UserDetailsDto
 
     public bool IsActive { get; set; } = true;
 
+    public bool IsWhatsAppOptIn { get; set; } = true;
+
     public bool EmailConfirmed { get; set; } = true;
 
     public string? PhoneNumber { get; set; }

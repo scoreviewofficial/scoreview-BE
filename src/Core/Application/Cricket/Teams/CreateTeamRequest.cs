@@ -20,6 +20,8 @@ public class CreateTeamRequest : IRequest<Guid>
     public string ContactMobile { get; set; } = default!;
 
     public string? ContactEmail { get; set; }
+
+    public string? TeamColor { get; set; }
 }
 
 public class CreateTeamRequestValidator : CustomValidator<CreateTeamRequest>
@@ -51,6 +53,9 @@ public class CreateTeamRequestValidator : CustomValidator<CreateTeamRequest>
         RuleFor(p => p.ContactEmail)
             .EmailAddress()
             .When(p => !string.IsNullOrWhiteSpace(p.ContactEmail));
+
+        RuleFor(p => p.TeamColor)
+            .MaximumLength(20);
     }
 }
 
@@ -77,7 +82,8 @@ public class CreateTeamRequestHandler
             request.City,
             request.ContactPerson,
             request.ContactMobile,
-            request.ContactEmail);
+            request.ContactEmail,
+            request.TeamColor);
 
         await _repository.AddAsync(team, cancellationToken);
 

@@ -1,4 +1,4 @@
-﻿using System.Security.Claims;
+using System.Security.Claims;
 using FSH.WebApi.Application.Common.Exceptions;
 using FSH.WebApi.Application.Common.Mailing;
 using FSH.WebApi.Application.Identity.Users;
@@ -103,14 +103,36 @@ internal partial class UserService
 
     public async Task<string> CreateAsync(CreateUserRequest request, string origin)
     {
+        string normalizedPhone = PhoneNumberHelper.Normalize(request.PhoneNumber);
+        if (string.IsNullOrEmpty(normalizedPhone))
+        {
+            throw new CustomException(_t["Invalid mobile number."], statusCode: System.Net.HttpStatusCode.BadRequest);
+        }
+
+        if (await ExistsWithPhoneNumberAsync(normalizedPhone))
+        {
+            throw new CustomException(string.Format(_t["Mobile number {0} is already registered."], normalizedPhone), statusCode: System.Net.HttpStatusCode.BadRequest);
+        }
+
+        string email = string.IsNullOrWhiteSpace(request.Email)
+            ? PhoneNumberHelper.BuildPlaceholderEmail(normalizedPhone)
+            : request.Email.Trim();
+
+        bool isPlaceholderEmail = string.IsNullOrWhiteSpace(request.Email);
+
+        string userName = string.IsNullOrWhiteSpace(request.UserName)
+            ? normalizedPhone
+            : request.UserName.Trim();
+
         var user = new ApplicationUser
         {
-            Email = request.Email,
-            FirstName = request.FirstName,
-            LastName = request.LastName,
-            UserName = request.UserName,
-            PhoneNumber = request.PhoneNumber,
-            IsActive = true
+            Email = email,
+            FirstName = request.FirstName.Trim(),
+            LastName = request.LastName.Trim(),
+            UserName = userName,
+            PhoneNumber = normalizedPhone,
+            IsActive = true,
+            IsWhatsAppOptIn = request.IsWhatsAppOptIn
         };
 
         var result = await _userManager.CreateAsync(user, request.Password);
@@ -123,7 +145,7 @@ internal partial class UserService
 
         var messages = new List<string> { string.Format(_t["User {0} Registered."], user.UserName) };
 
-        if (_securitySettings.RequireConfirmedAccount && !string.IsNullOrEmpty(user.Email))
+        if (_securitySettings.RequireConfirmedAccount && !isPlaceholderEmail && !string.IsNullOrEmpty(user.Email))
         {
             // send verification email
             string emailVerificationUri = await GetEmailVerificationUriAsync(user, origin);
@@ -139,6 +161,13 @@ internal partial class UserService
                 _templateService.GenerateEmailTemplate("email-confirmation", eMailModel));
             _jobService.Enqueue(() => _mailService.SendAsync(mailRequest, CancellationToken.None));
             messages.Add(_t[$"Please check {user.Email} to verify your account!"]);
+        }
+
+        if (user.IsWhatsAppOptIn && !string.IsNullOrWhiteSpace(user.PhoneNumber))
+        {
+            string phone = user.PhoneNumber;
+            string firstName = user.FirstName ?? user.UserName ?? "Player";
+            _jobService.Enqueue(() => _whatsAppService.SendWelcomeMessageAsync(phone, firstName, CancellationToken.None));
         }
 
         await _events.PublishAsync(new ApplicationUserCreatedEvent(user.Id));
@@ -165,11 +194,19 @@ internal partial class UserService
 
         user.FirstName = request.FirstName;
         user.LastName = request.LastName;
-        user.PhoneNumber = request.PhoneNumber;
-        string? phoneNumber = await _userManager.GetPhoneNumberAsync(user);
-        if (request.PhoneNumber != phoneNumber)
+        if (request.IsWhatsAppOptIn.HasValue)
         {
-            await _userManager.SetPhoneNumberAsync(user, request.PhoneNumber);
+            user.IsWhatsAppOptIn = request.IsWhatsAppOptIn.Value;
+        }
+
+        string? normalizedPhone = string.IsNullOrWhiteSpace(request.PhoneNumber)
+            ? request.PhoneNumber
+            : PhoneNumberHelper.Normalize(request.PhoneNumber);
+        user.PhoneNumber = normalizedPhone;
+        string? phoneNumber = await _userManager.GetPhoneNumberAsync(user);
+        if (normalizedPhone != phoneNumber)
+        {
+            await _userManager.SetPhoneNumberAsync(user, normalizedPhone);
         }
 
         var result = await _userManager.UpdateAsync(user);

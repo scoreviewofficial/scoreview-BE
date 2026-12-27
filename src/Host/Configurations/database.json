@@ -1,6 +1,6 @@
 {
   "DatabaseSettings": {
     "DBProvider": "postgresql",
-    "ConnectionString": "Host=localhost;Port=5432;Database=sportsgrow_db;Username=postgres;Password=admin;Include Error Detail=true"
+    "ConnectionString": "Host=ep-bitter-band-bivftbom-pooler.c-5.ap-southeast-1.aws.neon.tech;Port=5432;Database=sportsgrow_db;Username=neondb_owner;Password=npg_NT5nzo4LUjGO;SSL Mode=Require;Trust Server Certificate=true"
   }
 }

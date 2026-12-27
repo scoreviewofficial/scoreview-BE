@@ -8,6 +8,7 @@ using FSH.WebApi.Application.Common.FileStorage;
 using FSH.WebApi.Application.Common.Interfaces;
 using FSH.WebApi.Application.Common.Mailing;
 using FSH.WebApi.Application.Common.Models;
+using FSH.WebApi.Application.Common.Notifications;
 using FSH.WebApi.Application.Common.Specification;
 using FSH.WebApi.Application.Identity.Users;
 using FSH.WebApi.Domain.Identity;
@@ -31,6 +32,7 @@ internal partial class UserService : IUserService
     private readonly IStringLocalizer _t;
     private readonly IJobService _jobService;
     private readonly IMailService _mailService;
+    private readonly IWhatsAppNotificationService _whatsAppService;
     private readonly SecuritySettings _securitySettings;
     private readonly IEmailTemplateService _templateService;
     private readonly IFileStorageService _fileStorage;
@@ -47,6 +49,7 @@ internal partial class UserService : IUserService
         IStringLocalizer<UserService> localizer,
         IJobService jobService,
         IMailService mailService,
+        IWhatsAppNotificationService whatsAppService,
         IEmailTemplateService templateService,
         IFileStorageService fileStorage,
         IEventPublisher events,
@@ -62,6 +65,7 @@ internal partial class UserService : IUserService
         _t = localizer;
         _jobService = jobService;
         _mailService = mailService;
+        _whatsAppService = whatsAppService;
         _templateService = templateService;
         _fileStorage = fileStorage;
         _events = events;
@@ -100,7 +104,25 @@ internal partial class UserService : IUserService
     public async Task<bool> ExistsWithPhoneNumberAsync(string phoneNumber, string? exceptId = null)
     {
         EnsureValidTenant();
-        return await _userManager.Users.FirstOrDefaultAsync(x => x.PhoneNumber == phoneNumber) is ApplicationUser user && user.Id != exceptId;
+        string normalizedPhone = PhoneNumberHelper.Normalize(phoneNumber);
+        if (string.IsNullOrEmpty(normalizedPhone))
+        {
+            return false;
+        }
+
+        var directMatch = await _userManager.Users
+            .FirstOrDefaultAsync(x => x.PhoneNumber == normalizedPhone || x.PhoneNumber == phoneNumber.Trim());
+        if (directMatch is not null)
+        {
+            return directMatch.Id != exceptId;
+        }
+
+        var candidates = await _userManager.Users
+            .Where(x => x.PhoneNumber != null && x.PhoneNumber != string.Empty)
+            .Select(x => new { x.Id, x.PhoneNumber })
+            .ToListAsync();
+
+        return candidates.Any(x => x.Id != exceptId && PhoneNumberHelper.Normalize(x.PhoneNumber) == normalizedPhone);
     }
 
     private void EnsureValidTenant()
